@@ -199,6 +199,24 @@ overlay.addEventListener('close',()=>{
   document.querySelector('.scores').scrollIntoView({block:'start'});
 });
 function trumpet(){try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();audioCtx.resume().catch(()=>{});const start=audioCtx.currentTime+.08;const melody=[392,523.25,659.25,783.99,1046.5];for(let t=0;t<2;t++){melody.forEach((hz,i)=>{let time=start+i*.24+t*.08;let o=audioCtx.createOscillator(),o2=audioCtx.createOscillator(),filter=audioCtx.createBiquadFilter(),g=audioCtx.createGain();o.type='sawtooth';o.frequency.value=hz*(t?1.5:1);o2.type='triangle';o2.frequency.value=hz*(t?1.5:1)*2;filter.type='lowpass';filter.frequency.value=1500;g.gain.setValueAtTime(.0001,time);g.gain.exponentialRampToValueAtTime(.045,time+.045);g.gain.setValueAtTime(.045,time+.17);g.gain.exponentialRampToValueAtTime(.0001,time+.38);o.connect(filter);o2.connect(filter);filter.connect(g);g.connect(audioCtx.destination);o.start(time);o2.start(time);o.stop(time+.4);o2.stop(time+.4)})}}catch(e){}}
+function announceWinner(names,points){
+  if(!('speechSynthesis' in window))return trumpet();
+  const winners=names.length>2
+    ? names.slice(0,-1).join(', ')+', and '+names[names.length-1]
+    : names.join(' and ');
+  const result=names.length===1
+    ? `${winners} wins Kenzee with ${points}!`
+    : `${winners} tie for first place with ${points} each!`;
+  try{
+    speechSynthesis.cancel();
+    const u=new SpeechSynthesisUtterance(result+' Congratulations!');
+    u.lang='en-US';
+    u.rate=.9;
+    u.volume=1;
+    u.onend=u.onerror=()=>{if(overlay.open)trumpet()};
+    speechSynthesis.speak(u);
+  }catch(e){trumpet()}
+}
 function renderResults(){
   if(!ended){
     if(!resultsShown)return;
@@ -221,11 +239,13 @@ function renderResults(){
   const max=Math.max(...players.map(matchTotal));
   const names=players.filter(p=>matchTotal(p)===max).map(p=>p.name);
   $('victoryWinner').textContent=names.join(' & ')+(names.length>1?' TIE!':' WINS!');
-  $('victoryScore').textContent=max+(max===1?' POINT':' POINTS');
+  const points=max+(max===1?' point':' points');
+  $('victoryScore').textContent=points.toUpperCase();
   $('replayError').textContent='';
   overlay.showModal();
   overlay.querySelector('.victoryCard').scrollTop=0;
-  const announce=()=>{if(!('speechSynthesis'in window))return trumpet();try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(names.join(' and ')+(names.length>1?' are tied for the win!':' is the KENZEE winner!')+' Congratulations!');u.lang='en-US';u.rate=.9;u.volume=1;u.onend=u.onerror=()=>{if(overlay.open)trumpet()};speechSynthesis.speak(u)}catch(e){trumpet()}};announce()}
+  announceWinner(names,points);
+}
 newGame();
 initLobby();
 })();
